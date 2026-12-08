@@ -1,0 +1,10 @@
+httpx>=0.28
+psycopg[binary]>=3.2
+python-dateutil>=2.9
+rapidfuzz>=3.9
+beautifulsoup4>=4.12
+lxml>=5.0
+pypdf>=5.0
+pytest>=8
+respx>=0.21
+pycountry>=24

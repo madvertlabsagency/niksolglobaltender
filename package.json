@@ -1,0 +1,19 @@
+{
+  "name": "niksol-intelligence",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "test": "pnpm --filter web test",
+    "typecheck": "pnpm --filter web typecheck",
+    "db:migrate:local": "python scripts/migrate.py --local",
+    "db:reset:local": "python scripts/migrate.py --local --reset",
+    "db:seeds": "python scripts/generate_seeds.py"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild"
+    ]
+  }
+}
