@@ -179,6 +179,9 @@ ENERGY_CONTEXT = {
 }
 SOLAR = {"solar_epc", "utility_solar", "commercial_solar", "industrial_solar", "rooftop_solar", "pv_systems",
          "pv_module_supply", "inverter_supply", "solar_street_lighting", "solar_water_pumping"}
+# NIKSOL only bids solar work: mirrors public.is_solar_title() in the database.
+SOLAR_TITLE = re.compile(r"(solar|photo ?volta|\bpv\b|\bspv\b|\bbess\b|batter(y|ies)|lithium|inverter|net[- ]?meter|solari[sz]|"
+                         r"off[- ]?grid|on[- ]?grid|mini[- ]?grid|hybrid (power|energy|system)|renewable|sol[a-z]*aire|fotovolta)", re.I)
 _KV = re.compile(r"(?<![\w.])\d{2,3}(?:[./]\d{1,3})?\s?kv\b", re.I)
 
 
@@ -286,6 +289,8 @@ class Classifier:
         informative_title = bool(title) and not looks_like_reference(title) and len(title.split()) >= 4
         if assigned and informative_title and not any(t in title_terms for i in assigned for t in scores[i]) and not cpv_codes:
             relevance = min(relevance, 45.0)
+        if not SOLAR_TITLE.search(title or ""):
+            relevance = 0.0
         return Classification(
             industries=assigned, relevance=relevance,
             matches={i: sorted(scores[i]) for i in assigned},

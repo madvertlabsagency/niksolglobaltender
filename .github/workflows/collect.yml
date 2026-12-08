@@ -1,0 +1,35 @@
+name: Collect tenders
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"   # every 3 hours
+  workflow_dispatch:
+
+concurrency:
+  group: collect
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install worker
+        working-directory: worker
+        run: pip install -r requirements.txt
+      - name: Collect from due sources
+        working-directory: worker
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python -m niksol_worker run-due
+      - name: Score new tenders for NIKSOL
+        if: always()
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+          INTERNAL_API_SECRET: ${{ secrets.INTERNAL_API_SECRET }}
+        run: |
+          curl -fsS -X POST "$APP_URL/api/internal/pipeline" -H "Authorization: Bearer $INTERNAL_API_SECRET" --max-time 300

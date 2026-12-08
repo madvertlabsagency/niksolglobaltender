@@ -1,5 +1,5 @@
 import { DataPage, type Col } from "@/components/data/data-page";
-import { Notice } from "@/components/ui/states";
+import { AddMemberForm } from "@/components/admin/add-member-form";
 
 export const metadata = { title: "User management" };
 
@@ -9,7 +9,7 @@ const COLS: Col[] = [{"h": "User", "f": "name", "sub": "email"}, {"h": "Role", "
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
     <DataPage eyebrow={"Administration"} title={"User management"} description={"Members of this organization."} sql={SQL} cols={COLS} searchParams={searchParams}
-       notice={<Notice tone="info">To add a teammate, ask the platform administrator to send an invitation with their email and role. They then receive a login; sign-up is closed to the public.</Notice>}
+       notice={<AddMemberForm />}
       empty={{ title: "No members", description: "" }} />
   );
 }
