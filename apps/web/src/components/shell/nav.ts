@@ -24,6 +24,7 @@ export const NAV: NavSection[] = [
     key: "market", label: "Market Intelligence", icon: "Globe2",
     items: [
       { label: "Global tender explorer", href: "/tenders" },
+      { label: "Private tenders", href: "/tenders/private" },
       { label: "Upcoming projects", href: "/projects" },
       { label: "Procurement plans", href: "/plans" },
       { label: "Contract award explorer", href: "/awards" },
@@ -51,6 +52,7 @@ export const NAV: NavSection[] = [
   {
     key: "bd", label: "Business Development", icon: "Handshake",
     items: [
+      { label: "Residential leads", href: "/bd/residential" },
       { label: "Company directory", href: "/bd/companies" },
       { label: "Contacts", href: "/bd/contacts" },
       { label: "Partner finder", href: "/bd/partners" },
