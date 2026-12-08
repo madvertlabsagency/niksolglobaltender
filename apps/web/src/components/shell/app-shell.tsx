@@ -33,7 +33,7 @@ export function AppShell({ sections, orgName, orgs, currentOrgId, userLabel, rol
       <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-50 focus:rounded focus:bg-surface focus:px-3 focus:py-2">Skip to content</a>
       <Sidebar sections={sections} open={open} onClose={() => setOpen(false)} orgName={orgName} />
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-border bg-surface/95 px-4 backdrop-blur">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 ni-glass border-b border-border/70 px-4 shadow-[0_6px_24px_-18px_rgba(31,95,224,.5)]">
           <button className="rounded p-1.5 hover:bg-surface-2 lg:hidden" onClick={() => setOpen(true)} aria-label="Open navigation"><Menu className="size-5" /></button>
           <form action="/tenders" className="relative max-w-xl flex-1" role="search">
             <Search className="pointer-events-none absolute left-2.5 top-1/2 size-4 -translate-y-1/2 text-muted" />

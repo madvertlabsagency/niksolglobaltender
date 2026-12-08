@@ -9,9 +9,10 @@ import { actionContext, fail, type ActionResult } from "./context";
 const WhatsApp = z.object({
   number: z.string().trim().refine((v) => v === "" || /^\+?[\d\s()-]{8,20}$/.test(v), "Enter an international number such as +92 300 1234567"),
   message: z.string().trim().min(1, "Enter a default message").max(300),
+  email: z.string().trim().refine((v) => v === "" || z.string().email().safeParse(v).success, "Enter a valid email address or leave it empty").optional().default(""),
 });
 
-export async function saveWhatsAppSetting(input: { number: string; message: string }): Promise<ActionResult> {
+export async function saveWhatsAppSetting(input: { number: string; message: string; email?: string }): Promise<ActionResult> {
   try {
     const ctx = await actionContext("settings.manage");
     const parsed = WhatsApp.safeParse(input);

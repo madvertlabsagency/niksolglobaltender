@@ -15,7 +15,14 @@ export function AddMemberForm() {
       <h2 className="mb-3 text-sm font-semibold">Add a teammate</h2>
       <form className="grid gap-3 sm:grid-cols-4 sm:items-end" action={(fd) => start(async () => {
         const email = String(fd.get("email") ?? "");
-        const r = await addMember({ email, fullName: String(fd.get("fullName") ?? ""), role: String(fd.get("role") ?? "viewer") });
+        let r;
+        try {
+          r = await addMember({ email, fullName: String(fd.get("fullName") ?? ""), role: String(fd.get("role") ?? "viewer") });
+        } catch {
+          toast.error("The app was updated since this page opened. Reloading, please try again.");
+          setTimeout(() => window.location.reload(), 1500);
+          return;
+        }
         if (!r.ok) { toast.error(r.error); return; }
         toast.success(r.message);
         setCreated(r.password ? { email, password: r.password } : null);

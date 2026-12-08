@@ -7,8 +7,8 @@ export async function getSetting<T>(tx: Tx, orgId: string | null, key: string, f
   return rows[0] ? ({ ...(fallback as object), ...(rows[0].value as object) } as T) : fallback;
 }
 
-export type WhatsAppSetting = { number: string; message: string };
-export const WHATSAPP_DEFAULT: WhatsAppSetting = { number: "", message: "This tender looks good" };
+export type WhatsAppSetting = { number: string; message: string; email?: string };
+export const WHATSAPP_DEFAULT: WhatsAppSetting = { number: "", message: "This tender looks good", email: "" };
 
 /** wa.me click-to-chat link. The user's own WhatsApp sends it; nothing is sent by the server. */
 export function whatsappLink(s: WhatsAppSetting, text: string) {

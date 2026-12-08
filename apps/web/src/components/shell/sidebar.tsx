@@ -30,7 +30,7 @@ export function Sidebar({ sections, open, onClose, orgName }: { sections: NavSec
       <div className={cn("fixed inset-0 z-30 bg-black/40 lg:hidden", open ? "block" : "hidden")} onClick={onClose} aria-hidden />
       <aside
         className={cn(
-          "fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-navy-900 text-slate-300 transition-transform lg:translate-x-0",
+          "fixed inset-y-0 left-0 z-40 ni-gloss-dark flex w-64 flex-col text-slate-300 transition-transform lg:translate-x-0",
           open ? "translate-x-0" : "-translate-x-full",
         )}
         aria-label="Main navigation"

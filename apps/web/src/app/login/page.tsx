@@ -10,7 +10,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   const { next } = await searchParams;
   return (
     <div className="grid min-h-screen lg:grid-cols-[1.1fr_1fr]">
-      <section className="relative hidden flex-col justify-between bg-navy-900 p-10 text-slate-300 lg:flex">
+      <section className="ni-gloss-dark relative hidden flex-col justify-between p-10 text-slate-300 lg:flex">
         <Wordmark />
         <div className="max-w-md">
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-emerald-400">Global Tender &amp; Contract Acquisition System</p>

@@ -52,7 +52,6 @@ export const NAV: NavSection[] = [
   {
     key: "bd", label: "Business Development", icon: "Handshake",
     items: [
-      { label: "Residential leads", href: "/bd/residential" },
       { label: "Company directory", href: "/bd/companies" },
       { label: "Contacts", href: "/bd/contacts" },
       { label: "Partner finder", href: "/bd/partners" },

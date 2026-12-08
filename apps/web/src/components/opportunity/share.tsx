@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useTransition } from "react";
 import { toast } from "sonner";
-import { Download, MessageSquare } from "lucide-react";
+import { Download, Mail, MessageSquare, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { APPLICATION_STAGES } from "@/lib/applications";
 import { setApplicationStage } from "@/lib/actions/applications";
@@ -52,15 +52,80 @@ export function RowShareActions({ id, title, country, deadline, sourceUrl, score
   );
 }
 
+/** Country calling codes for numbers published in national format (leading 0). */
+const DIAL: Record<string, string> = { PK: "92", IN: "91", BD: "880", LK: "94", NP: "977", AF: "93", NG: "234", KE: "254", TZ: "255", UG: "256", GH: "233",
+  ET: "251", ZA: "27", ZM: "260", ZW: "263", MW: "265", RW: "250", EG: "20", MA: "212", SA: "966", AE: "971", OM: "968", QA: "974", KW: "965",
+  BH: "973", IQ: "964", JO: "962", TR: "90", UZ: "998", KZ: "7", KG: "996", TJ: "992", ID: "62", PH: "63", VN: "84", MM: "95", KH: "855", LA: "856",
+  MY: "60", TH: "66", GB: "44", SN: "221", CI: "225", CM: "237", MZ: "258", AO: "244", SD: "249", SO: "252", YE: "967", LB: "961", PS: "970" };
+
+/** International digits for wa.me, or null when the number can't be made unambiguous. */
+export function intlPhone(raw: string | null | undefined, country: string | null | undefined): string | null {
+  if (!raw) return null;
+  const first = raw.split(/[,;/]| or /i)[0];
+  let d = first.replace(/[^\d+]/g, "");
+  if (d.startsWith("+")) return d.slice(1).replace(/\D/g, "") || null;
+  if (d.startsWith("00")) return d.slice(2);
+  const cc = country ? DIAL[country.toUpperCase()] : undefined;
+  if (d.startsWith("0") && cc) return cc + d.replace(/^0+/, "");
+  if (cc && d.startsWith(cc) && d.length > 10) return d;
+  return d.length >= 10 && cc ? cc + d : null;
+}
+
+/** Buttons for the procurement contact published in the official notice. */
+export function OfficialContact({ contact, countryCode, title }: { contact: Record<string, unknown>; countryCode: string | null; title: string }) {
+  const get = (...keys: string[]) => { for (const k of keys) { const v = contact[k]; if (typeof v === "string" && v.trim()) return v.trim(); } return null; };
+  const name = get("name", "contact_name", "contactPoint", "person");
+  const org = get("organization", "organisation", "entity");
+  const phone = get("phone_no", "phone", "telephone", "mobile", "tel");
+  const email = get("email", "e_mail", "mail");
+  const address = get("address");
+  const wa = intlPhone(phone, countryCode);
+  const emailOk = email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : null;
+  return (
+    <div className="mt-4 rounded-xl border border-blue-200/70 bg-gradient-to-br from-white to-blue-50/70 p-4 text-sm shadow-sm dark:border-border dark:from-surface dark:to-surface-2">
+      <p className="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300">Official procurement contact</p>
+      <p className="mt-1 font-semibold">{name ?? "Contact person not named"}</p>
+      {org ? <p className="text-xs text-muted">{org}</p> : null}
+      {address ? <p className="mt-1 whitespace-pre-line text-xs text-muted">{address}</p> : null}
+      <div className="mt-2 space-y-0.5 text-xs">
+        {phone ? <p><span className="text-muted">Phone:</span> <a className="font-medium hover:underline" href={`tel:${phone.replace(/[^\d+]/g, "")}`}>{phone}</a></p> : null}
+        {email ? <p><span className="text-muted">Email:</span> <a className="font-medium hover:underline" href={emailOk ? `mailto:${emailOk}` : undefined}>{email}</a></p> : null}
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {wa ? (
+          <Button size="sm" variant="whatsapp" asChild>
+            <a href={whatsappHref(wa, `Assalam o Alaikum${name ? ` ${name}` : ""}, this is NIKSOL Energy regarding the tender: ${title}`)} target="_blank" rel="noreferrer"><WhatsAppIcon className="size-4" /> WhatsApp contact</a>
+          </Button>
+        ) : null}
+        {emailOk ? (
+          <Button size="sm" variant="brand" asChild>
+            <a href={`mailto:${emailOk}?subject=${encodeURIComponent(`Enquiry: ${title}`.slice(0, 180))}`}><Mail className="size-4" /> Email contact</a>
+          </Button>
+        ) : null}
+        {phone && !wa ? <Button size="sm" variant="secondary" asChild><a href={`tel:${phone.replace(/[^\d+]/g, "")}`}><Phone className="size-4" /> Call</a></Button> : null}
+      </div>
+      <p className="mt-2 text-[11px] text-muted">Published by the buyer in the official notice. Use it for tender clarifications only.</p>
+    </div>
+  );
+}
+
 /** Full-size buttons for the tender page. */
 export function TenderShareButtons({ id, title, country, deadline, sourceUrl, score, whatsapp }: {
-  id: string; title: string; country: string | null; deadline: string | null; sourceUrl: string | null; score: number | null; whatsapp: { number: string; message: string };
+  id: string; title: string; country: string | null; deadline: string | null; sourceUrl: string | null; score: number | null; whatsapp: { number: string; message: string; email?: string };
 }) {
+  const emailNiksol = () => {
+    const body = shareText({ title, country, deadline, sourceUrl, score, internalUrl: `${window.location.origin}/tenders/${id}`, prefix: whatsapp.message })
+      + `\n\nDownload the NIKSOL brief: ${window.location.origin}/api/tenders/${id}/brief`;
+    window.location.href = `mailto:${whatsapp.email ?? ""}?subject=${encodeURIComponent(`Tender: ${title}`.slice(0, 180))}&body=${encodeURIComponent(body)}`;
+  };
   return (
     <>
       <Button size="sm" variant="brand" asChild><a href={`/api/tenders/${id}/brief`}><Download /> Download details</a></Button>
       <Button size="sm" variant="whatsapp" onClick={() => window.open(whatsappHref(whatsapp.number, shareText({ title, country, deadline, sourceUrl, score, internalUrl: `${window.location.origin}/tenders/${id}`, prefix: whatsapp.message })), "_blank", "noopener,noreferrer")}>
         <WhatsAppIcon className="size-4" /> Send on WhatsApp{whatsapp.number ? ` (${whatsapp.number})` : ""}
+      </Button>
+      <Button size="sm" variant="secondary" onClick={emailNiksol} title={whatsapp.email ? `Email to ${whatsapp.email}` : "Set the NIKSOL email in Administration → Application settings"}>
+        <Mail className="size-4" /> Email to NIKSOL
       </Button>
     </>
   );

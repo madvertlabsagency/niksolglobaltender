@@ -1,12 +1,10 @@
 "use server";
 
 import { createHash, randomUUID } from "node:crypto";
-import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { withSystem, withUser } from "../db";
+import { withSystem } from "../db";
 import { audit } from "../audit";
-import { rateLimit } from "../rate-limit";
 import { computeMatches } from "../matching/run";
 import { actionContext, fail, type ActionResult } from "./context";
 
@@ -65,87 +63,3 @@ export async function addPrivateTender(input: Record<string, string>): Promise<A
   }
 }
 
-/* ---------------- Residential leads ---------------- */
-
-const PHONE = /^\+?[\d\s()-]{10,20}$/;
-const Lead = z.object({
-  fullName: z.string().trim().min(2, "Enter your name").max(120),
-  phone: z.string().trim().regex(PHONE, "Enter a phone number such as 0300 1234567"),
-  email: z.string().trim().max(200).optional().default(""),
-  city: z.string().trim().max(100).optional().default(""),
-  area: z.string().trim().max(150).optional().default(""),
-  propertyType: z.enum(["home", "shop", "office", "factory", "farm", "school", "other"]).default("home"),
-  monthlyBill: z.string().trim().optional().default(""),
-  systemSize: z.string().trim().optional().default(""),
-  interest: z.enum(["on_grid", "hybrid", "off_grid", "net_metering", "battery_only", "solar_pump", "not_sure"]).default("not_sure"),
-  message: z.string().trim().max(2000).optional().default(""),
-});
-
-function num(s: string) {
-  const n = Number(s.replace(/[,\s]/g, ""));
-  return s && Number.isFinite(n) && n >= 0 ? n : null;
-}
-
-/** Public quote request from /get-solar. No login; rate limited; needs explicit consent. */
-export async function submitQuoteRequest(input: Record<string, string>): Promise<ActionResult> {
-  try {
-    if (input.website) return { ok: true, message: "Thank you" }; // honeypot
-    const ip = ((await headers()).get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
-    if (!rateLimit(`quote:${ip}`, 5, 60 * 60 * 1000)) return { ok: false, error: "Too many requests. Please call or WhatsApp us instead." };
-    if (input.consent !== "on") return { ok: false, error: "Please allow NIKSOL to contact you about your request" };
-    const p = Lead.safeParse(input);
-    if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Invalid input" };
-    const d = p.data;
-    if (d.email && !z.string().email().safeParse(d.email).success) return { ok: false, error: "Enter a valid email or leave it empty" };
-    await withSystem(async (tx) => {
-      const [org] = await tx`select id from public.organizations order by created_at limit 1`;
-      if (!org) throw new Error("not configured");
-      await tx`insert into public.residential_leads (organization_id, full_name, phone, email, city, area, property_type,
-                 monthly_bill_pkr, system_size_kw, interest, channel, message, consent)
-               values (${org.id}, ${d.fullName}, ${d.phone}, ${d.email || null}, ${d.city || null}, ${d.area || null}, ${d.propertyType},
-                 ${num(d.monthlyBill)}, ${num(d.systemSize)}, ${d.interest}, 'website', ${d.message || null}, true)`;
-    });
-    return { ok: true, message: "Thank you! The NIKSOL team will contact you shortly." };
-  } catch (e) {
-    return fail(e);
-  }
-}
-
-const ManualLead = Lead.extend({
-  channel: z.enum(["website", "whatsapp", "facebook", "instagram", "phone", "referral", "walk_in", "other"]).default("whatsapp"),
-  notes: z.string().trim().max(2000).optional().default(""),
-});
-
-/** A teammate records a lead who contacted NIKSOL (WhatsApp, Facebook message, call, referral...). */
-export async function addLead(input: Record<string, string>): Promise<ActionResult> {
-  try {
-    const ctx = await actionContext("write");
-    const p = ManualLead.safeParse(input);
-    if (!p.success) return { ok: false, error: p.error.issues[0]?.message ?? "Invalid input" };
-    const d = p.data;
-    await withUser(ctx.userId, (tx) => tx`
-      insert into public.residential_leads (organization_id, full_name, phone, email, city, area, property_type, monthly_bill_pkr,
-        system_size_kw, interest, channel, message, notes, consent, created_by)
-      values (${ctx.orgId}, ${d.fullName}, ${d.phone}, ${d.email || null}, ${d.city || null}, ${d.area || null}, ${d.propertyType},
-        ${num(d.monthlyBill)}, ${num(d.systemSize)}, ${d.interest}, ${d.channel}, ${d.message || null}, ${d.notes || null}, true, ${ctx.userId})`);
-    revalidatePath("/bd/residential");
-    return { ok: true, message: "Lead added" };
-  } catch (e) {
-    return fail(e);
-  }
-}
-
-const STATUSES = ["new", "contacted", "site_survey", "quoted", "won", "lost"] as const;
-
-export async function setLeadStatus(id: string, status: string): Promise<ActionResult> {
-  try {
-    const ctx = await actionContext("write");
-    if (!z.string().uuid().safeParse(id).success || !(STATUSES as readonly string[]).includes(status)) return { ok: false, error: "Invalid input" };
-    await withUser(ctx.userId, (tx) => tx`
-      update public.residential_leads set status = ${status}, updated_at = now() where id = ${id} and organization_id = ${ctx.orgId}`);
-    revalidatePath("/bd/residential");
-    return { ok: true, message: "Status updated" };
-  } catch (e) {
-    return fail(e);
-  }
-}

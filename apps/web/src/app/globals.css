@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/manrope";
+@import "@fontsource/amiri/arabic-700.css";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
@@ -28,42 +29,75 @@
   --color-info: var(--info);
   --color-ring: var(--ring);
 
-  --radius-card: 0.75rem;
+  --radius-card: 0.9rem;
+
+  /* Brand accent: the app's "emerald" utilities render NIKSOL royal blue (glossy blue theme). */
+  --color-emerald-50: #eef5ff;
+  --color-emerald-100: #d9e8ff;
+  --color-emerald-200: #bcd6ff;
+  --color-emerald-300: #8ebcff;
+  --color-emerald-400: #5a98fb;
+  --color-emerald-500: #3478f6;
+  --color-emerald-600: #1f5fe0;
+  --color-emerald-700: #1a4cc0;
+  --color-emerald-800: #1b409b;
+  --color-emerald-900: #1c3a7a;
+  --color-emerald-950: #15244a;
+  --color-navy-950: #061235;
+  --color-navy-900: #0a1c4d;
+  --color-navy-800: #12286a;
+  --color-navy-700: #1b3787;
+  --color-navy-600: #2849a3;
 }
 
 :root {
-  --bg: #f5f7fa;
+  --bg: #f3f7ff;
   --surface: #ffffff;
-  --surface-2: #f8fafc;
-  --border: #e3e8ef;
-  --fg: #102131;
-  --muted: #64748b;
-  --accent: #16a36b;
+  --surface-2: #f5f8ff;
+  --border: #dde6f5;
+  --fg: #0d1b3d;
+  --muted: #5c6b88;
+  --accent: #1f5fe0;
   --accent-fg: #ffffff;
   --danger: #c2410c;
   --warning: #b7791f;
   --info: #2563eb;
-  --ring: #16a36b;
+  --ring: #3478f6;
+  --card-gloss: linear-gradient(180deg, rgba(255,255,255,1) 0%, rgba(246,249,255,.92) 100%);
+  --card-shadow: 0 1px 1px rgba(13,27,61,.04), 0 10px 30px -14px rgba(31,95,224,.22);
+  --app-bg: radial-gradient(1200px 600px at 100% -10%, rgba(52,120,246,.14), transparent 60%),
+            radial-gradient(900px 500px at -10% 110%, rgba(255,170,40,.08), transparent 60%),
+            linear-gradient(180deg, #f6f9ff 0%, #eef3fd 100%);
   color-scheme: light;
 }
 
 .dark {
-  --bg: #0a1620;
-  --surface: #0f212f;
-  --surface-2: #132a3a;
-  --border: #1f3a4e;
+  --bg: #08142b;
+  --surface: #0e1d3a;
+  --surface-2: #132648;
+  --border: #20345c;
   --fg: #e6edf3;
   --muted: #94a3b8;
-  --accent: #22b77b;
-  --accent-fg: #04140c;
+  --accent: #5a98fb;
+  --accent-fg: #061235;
   --danger: #f97316;
   --warning: #f0b429;
   --info: #60a5fa;
-  --ring: #22b77b;
+  --ring: #5a98fb;
+  --card-gloss: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0));
+  --card-shadow: 0 10px 30px -16px rgba(0,0,0,.6);
+  --app-bg: radial-gradient(1000px 500px at 100% -10%, rgba(52,120,246,.18), transparent 60%), #08142b;
   color-scheme: dark;
 }
 
 html, body { background: var(--bg); color: var(--fg); }
+body { background: var(--app-bg); background-attachment: fixed; }
+/* Glossy deep-blue sidebar and brand panels */
+.ni-gloss-dark { background: linear-gradient(165deg, #0b1f5c 0%, #0a1846 45%, #061235 100%); box-shadow: inset -1px 0 0 rgba(255,255,255,.06); }
+.ni-gloss-dark::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: radial-gradient(500px 260px at 0% 0%, rgba(90,152,251,.28), transparent 70%), radial-gradient(400px 300px at 100% 100%, rgba(255,170,40,.10), transparent 70%); }
+.ni-gloss-dark > * { position: relative; }
+.ni-glass { background: color-mix(in oklab, var(--surface) 72%, transparent); backdrop-filter: blur(16px) saturate(1.4); -webkit-backdrop-filter: blur(16px) saturate(1.4); }
 body { font-family: var(--font-sans); font-feature-settings: "tnum" 1, "cv11" 1; -webkit-font-smoothing: antialiased; }
 :focus-visible { outline: 2px solid var(--ring); outline-offset: 2px; }
 .tabular { font-variant-numeric: tabular-nums; }
@@ -84,3 +118,7 @@ body { font-family: var(--font-sans); font-feature-settings: "tnum" 1, "cv11" 1;
 /* Priority headline marquee feel without motion sickness: gentle shimmer */
 @keyframes ni-shimmer { from { background-position: -200% 0; } to { background-position: 200% 0; } }
 .ni-shimmer { background-size: 200% 100%; animation: ni-shimmer 6s linear infinite; }
+
+/* Bismillah card */
+@keyframes ni-bism-in { from { opacity: 0; transform: translateY(14px) scale(.97); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.ni-bismillah { animation: ni-bism-in .9s cubic-bezier(.2,.8,.2,1) both; }

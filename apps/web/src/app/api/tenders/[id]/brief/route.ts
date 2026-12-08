@@ -4,7 +4,7 @@ import { withUser } from "@/lib/db";
 import { EFFECTIVE_STATUS } from "@/lib/queries/tenders";
 import { extractRequirements } from "@/lib/analysis/extract";
 import { tenderTexts } from "@/lib/tender-text";
-import { buildBrief } from "@/lib/pdf/brief";
+import { buildBrief, type Row } from "@/lib/pdf/brief";
 import { stageLabel } from "@/lib/applications";
 import { audit } from "@/lib/audit";
 import { formatDate, formatMoney, humanize, isUuid } from "@/lib/utils";
@@ -31,6 +31,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { t, m } = d;
   const ex = extractRequirements(d.texts, 2).filter((e) => e.passages.length);
   const origin = new URL(req.url).origin;
+  const c = (t.contact ?? {}) as Record<string, unknown>;
+  const cs = (k: string) => (typeof c[k] === "string" && (c[k] as string).trim() ? (c[k] as string).trim() : null);
+  const email = cs("email");
+  const contactRows: Row[] = [
+    ["Name", cs("name") ?? ""], ["Organization", cs("organization") ?? ""], ["Phone", cs("phone_no") ?? cs("phone") ?? ""],
+    ["Email", email ?? "", email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? `mailto:${email}` : null], ["Address", cs("address") ?? ""],
+  ].filter((r) => r[1]) as Row[];
   const bytes = await buildBrief({
     title: t.title,
     subtitle: `${t.country_name ?? "Country unknown"} · ${humanize(t.notice_kind)} · Ref ${t.reference_number ?? "not published"}`,
@@ -40,18 +47,20 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         ["Procuring authority", t.buyer ?? "Not stated"], ["Funding organization", t.funder ?? "Not stated"],
         ["Published", formatDate(t.published_at, { time: true })], ["Submission deadline", t.deadline_at ? `${formatDate(t.deadline_at, { time: true })}${t.deadline_raw ? ` (source: ${t.deadline_raw})` : ""}` : "Not published"],
         ["Procurement method", t.procurement_method ?? "Not stated"], ["Estimated value", t.estimated_value !== null ? formatMoney(t.estimated_value, t.currency, false) : "Not disclosed"],
-        ["Official source", t.source_url ?? "-"], ["Collected", `${formatDate(t.first_seen_at, { time: true })} from ${t.source_name}`],
-      ] },
+        ["Official source", t.source_url ?? "Not published", t.source_url], ["Collected", `${formatDate(t.first_seen_at, { time: true })} from ${t.source_name}`],
+      ] as Row[] },
+      ...(contactRows.length ? [{ heading: "Official procurement contact (as published by the buyer)", rows: contactRows }] : []),
       ...(m ? [{ heading: "NIKSOL match (decision support, not a probability of winning)", rows: [
         ["Match score", m.disqualified ? "Excluded by company rules" : `${Math.round(m.total_score)}/100`], ["Best route", humanize(m.best_route)],
         ["Eligibility", humanize(m.eligibility_status)], ["Recommended action", m.recommended_action ?? "-"],
         ["Strengths", (m.strengths ?? []).join("; ") || "None identified"], ["Risks", (m.risks ?? []).join("; ") || "None identified"],
         ["Missing information", (m.missing_information ?? []).join("; ") || "-"],
-      ] as [string, string][] }] : []),
+      ] as Row[] }] : []),
       { heading: "Requirements quoted from the source", quotes: ex.flatMap((e) => e.passages.map((p) => ({ label: e.label, text: p.text, source: `${p.source}${p.page ? `, page ${p.page}` : ""}` }))),
         paragraphs: ex.length ? [] : ["No requirement passages were found in the available text. Obtain the bidding documents from the official source."] },
       { heading: "Notice text", paragraphs: [(t.description ?? "No description published.").slice(0, 6000)] },
     ],
+    sourceUrl: t.source_url, sourceName: t.source_name, platformUrl: `${origin}/tenders/${id}`,
     footer: `${t.attribution_text ?? t.source_name} · Generated ${new Date().toISOString().slice(0, 16)}Z by NIKSOL INTELLIGENCE · ${origin}/tenders/${id}`,
   });
   await audit({ orgId, actorId: ctx.user.id, action: "export.tender_brief", entityType: "tender", entityId: id });

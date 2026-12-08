@@ -17,7 +17,7 @@ import { Deadline, DemoBadge, ExternalSourceLink, Flag, NewBadge, TenderStatusBa
 import { MatchPanel, type MatchRow } from "@/components/opportunity/match-panel";
 import { TenderActionBar } from "@/components/opportunity/eligibility-button";
 import { NotesPanel } from "@/components/data/notes";
-import { StageSelect, TenderShareButtons } from "@/components/opportunity/share";
+import { OfficialContact, StageSelect, TenderShareButtons } from "@/components/opportunity/share";
 import { getSetting, WHATSAPP_DEFAULT } from "@/lib/settings";
 import { stageLabel } from "@/lib/applications";
 
@@ -126,10 +126,7 @@ export default async function TenderDetail({ params }: { params: Promise<{ id: s
                 ["Source licence", t.license_name ?? "—"],
               ]} />
               {contact && Object.keys(contact).length ? (
-                <div className="mt-4 rounded-md border border-border p-3 text-xs">
-                  <p className="mb-1 font-semibold">Contact published in the notice</p>
-                  {Object.entries(contact).filter(([, v]) => v).map(([k, v]) => <p key={k}><span className="text-muted">{humanize(k)}:</span> {String(v)}</p>)}
-                </div>
+                <OfficialContact contact={contact} countryCode={t.country_code} title={t.title} />
               ) : null}
             </CardBody>
           </Card>
