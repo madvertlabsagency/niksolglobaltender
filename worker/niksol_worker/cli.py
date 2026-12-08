@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import argparse
+from datetime import datetime, timezone
 import json
 import logging
 import sys
@@ -164,6 +165,37 @@ def cmd_sources(args, settings):
     return 0
 
 
+def cmd_reclassify(args, settings):
+    """Re-run the keyword classifier over stored records after keyword or rule changes."""
+    from psycopg.types.json import Jsonb
+    from .normalize import Classifier
+    changed = {"tenders": 0, "contract_awards": 0}
+    award_ids: list[str] = []
+    with psycopg.connect(settings.database_url, autocommit=True) as conn:
+        cl = Classifier.from_db(conn)
+        for table, cols in (("tenders", "title, description, cpv_codes"), ("contract_awards", "title, description, null::text[]")):
+            rows = conn.execute(f"select id, {cols}, relevance_score, industries from public.{table}").fetchall()
+            with conn.transaction():
+                for rid, title, body, cpv, old_rel, old_ind in rows:
+                    c = cl.classify(title or "", body or "", cpv)
+                    if float(old_rel or 0) == c.relevance and list(old_ind or []) == c.industries:
+                        continue
+                    conn.execute(f"update public.{table} set relevance_score=%s, industries=%s, classification=coalesce(classification, '{{}}'::jsonb) || %s, updated_at=now() where id=%s",
+                                 (c.relevance, c.industries, Jsonb(c.as_json()), rid))
+                    changed[table] += 1
+                    if table == "contract_awards":
+                        award_ids.append(str(rid))
+        if award_ids:
+            conn.execute("""select public.refresh_contractor_stats(array(select distinct contractor_id from public.contract_award_suppliers
+                            where award_id = any(%s::uuid[]) and contractor_id is not null))""", (award_ids,))
+        if any(changed.values()):
+            conn.execute("""insert into public.job_queue (job_type, payload, priority, idempotency_key)
+                            values ('match_recompute', '{}'::jsonb, 5, %s) on conflict (idempotency_key) do nothing""",
+                         (f"match_recompute:reclassify:{datetime.now(timezone.utc):%Y%m%d%H%M}",))
+    print(json.dumps(changed))
+    return 0
+
+
 def main(argv=None) -> int:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s", stream=sys.stderr)
     p = argparse.ArgumentParser(prog="niksol_worker")
@@ -181,6 +213,7 @@ def main(argv=None) -> int:
     sub.add_parser("exchange-rates")
     sub.add_parser("link-awards")
     sub.add_parser("sources")
+    sub.add_parser("reclassify")
     r = sub.add_parser("replay-dlq")
     r.add_argument("source")
     args = p.parse_args(argv)
@@ -196,6 +229,8 @@ def main(argv=None) -> int:
         return 0
     if args.cmd == "link-awards":
         return cmd_link(args, settings)
+    if args.cmd == "reclassify":
+        return cmd_reclassify(args, settings)
     if args.cmd == "replay-dlq":
         print(json.dumps(replay_dead_letters(settings, args.source), indent=2, default=str))
         return 0

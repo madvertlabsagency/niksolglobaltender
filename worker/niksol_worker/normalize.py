@@ -42,9 +42,12 @@ def html_to_text(html: str | None) -> str | None:
     return clean("\n".join(ln for ln in lines if ln))
 
 
+_PUNCT = str.maketrans({"\u2019": "'", "\u2018": "'", "\u02bc": "'", "\u00b4": "'", "`": "'", "\u2013": "-", "\u2014": "-", "\u2010": "-", "\u2011": "-", "\u00a0": " "})
+
+
 def fold(text: str) -> str:
     """Lower-case and strip Latin diacritics (keeps Arabic / Cyrillic letters)."""
-    text = unicodedata.normalize("NFKD", text)
+    text = unicodedata.normalize("NFKD", text).translate(_PUNCT)
     text = "".join(c for c in text if not unicodedata.combining(c))
     return text.lower()
 
@@ -229,6 +232,12 @@ class Classifier:
         cpv = dict(conn.execute("select code, industry_code from public.procurement_codes where scheme='cpv' and industry_code is not null").fetchall())
         return cls([Keyword(r[0], r[1], r[2], float(r[3]), r[4]) for r in rows], ctx, cpv)
 
+    @property
+    def short_terms(self) -> set[str]:
+        if not hasattr(self, "_short"):
+            self._short = {k.term for k in self.keywords if len(k.term) <= 4 and k.match_type == "word"} | {k.term for k in self.keywords if k.term.isupper() and len(k.term) <= 5}
+        return self._short
+
     def _strip_negatives(self, raw: str, folded: str) -> tuple[str, str]:
         for k in self.negatives:
             folded = k.pattern.sub(" ", folded)
@@ -253,6 +262,12 @@ class Classifier:
             ind = self.cpv_map.get(code[:8])
             if ind:
                 scores.setdefault(ind, {})[f"cpv:{code[:8]}"] = 3.0
+        # Short acronyms (GES, PLTS, СЭС, BESS...) collide with unrelated abbreviations and
+        # reference codes; they only count when some other, unambiguous term also matched.
+        weak = {t for t in self.short_terms}
+        strong_hit = any(term not in weak for v in scores.values() for term in v)
+        if not strong_hit:
+            scores = {}
         totals = {ind: sum(v.values()) for ind, v in scores.items()}
         energy = any(t >= self.THRESHOLD for ind, t in totals.items() if ind in ENERGY_CONTEXT)
         assigned = sorted(

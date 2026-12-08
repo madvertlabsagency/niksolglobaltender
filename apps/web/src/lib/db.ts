@@ -16,7 +16,7 @@ export function sql(): Sql {
       connect_timeout: 15,
       types: { numeric: { to: 1700, from: [1700], serialize: (x: unknown) => String(x), parse: (x: string) => Number(x) } },
       connection: { search_path: "public, extensions" },
-    }) as Sql;
+    }) as unknown as Sql;
   }
   return globalForDb.__niksolSql;
 }
