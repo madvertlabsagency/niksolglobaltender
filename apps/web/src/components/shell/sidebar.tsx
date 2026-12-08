@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { InstallApp } from "./install-app";
 import { ChevronDown, Globe2, Handshake, LayoutDashboard, Settings, Sparkles, Target, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { NavSection } from "./nav";
@@ -76,6 +77,7 @@ export function Sidebar({ sections, open, onClose, orgName }: { sections: NavSec
             );
           })}
         </nav>
+        <div className="px-3 pb-2 lg:hidden"><InstallApp variant="menu" /></div>
         <div className="border-t border-white/5 px-4 py-3 text-[11px] text-slate-500">
           <p className="truncate font-semibold text-slate-300">{orgName}</p>
           <p>Engineered by MADVERT LABS</p>

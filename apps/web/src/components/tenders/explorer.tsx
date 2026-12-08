@@ -15,9 +15,10 @@ import { EmptyState, Notice } from "@/components/ui/states";
 import { Pagination } from "@/components/data/pagination";
 import { SaveSearchButton } from "@/components/data/save-search";
 import { WorldMap } from "@/components/data/world-map";
+import { FiltersPanel } from "./filters-panel";
 import { TenderFiltersForm } from "./filters";
 import { TenderTable, type TenderRow } from "./tender-table";
-import { TenderCards, TenderList } from "./tender-cards";
+import { TenderMobileList, TenderCards, TenderList } from "./tender-cards";
 
 const VIEWS = [
   { key: "table", label: "Table", icon: Table2 },
@@ -50,6 +51,7 @@ export async function TenderExplorer({ params, basePath, title, description, eye
   const exportHref = withParams("/api/export/tenders", { ...params, ...(forced as Record<string, string>) }, { page: null, view: null });
   const counts: Record<string, number> = {};
   for (const r of data.mapCounts) if (r.country_code) counts[(r.country_code as string).trim()] = (counts[(r.country_code as string).trim()] ?? 0) + 1;
+  const nowIso = new Date().toISOString();
   const queryDesc = res.parsed ? describe(res.parsed) : null;
 
   return (
@@ -66,7 +68,9 @@ export async function TenderExplorer({ params, basePath, title, description, eye
         }
       />
       <div className="grid gap-4 xl:grid-cols-[260px_1fr]">
-        <Card className="h-fit p-3 xl:sticky xl:top-20"><TenderFiltersForm f={f} options={options} basePath={basePath} /></Card>
+        <FiltersPanel active={Object.keys(params).filter((k) => !["sort", "page", "view"].includes(k)).length}>
+          <TenderFiltersForm f={f} options={options} basePath={basePath} />
+        </FiltersPanel>
         <div className="min-w-0 space-y-3">
           {Object.keys(data.services).length === 0 ? (
             <Notice tone="warning">No services are selected in the <Link className="font-semibold underline" href="/tools/company-profile">company capability profile</Link> yet. Pick NIKSOL&apos;s services there to get service-matched opportunities like a lead marketplace.</Notice>
@@ -104,7 +108,10 @@ export async function TenderExplorer({ params, basePath, title, description, eye
             ) : view === "map" ? (
               <div className="p-4"><WorldMap counts={counts} label="Matching tenders by country" hrefFor={(c) => withParams(basePath, params, { country: c, view: null, page: null })} /></div>
             ) : view === "cards" ? <TenderCards rows={rows} /> : view === "list" ? <TenderList rows={rows} /> : (
-              <TenderTable rows={rows} canWrite={can(ctx.role, "write", ctx.user.is_platform_admin)} exportHref={exportHref} now={new Date().toISOString()} whatsapp={data.whatsapp} services={data.services} />
+              <>
+                <div className="md:hidden"><TenderMobileList rows={rows} now={nowIso} whatsapp={data.whatsapp} services={data.services} /></div>
+                <div className="hidden md:block"><TenderTable rows={rows} canWrite={can(ctx.role, "write", ctx.user.is_platform_admin)} exportHref={exportHref} now={nowIso} whatsapp={data.whatsapp} services={data.services} /></div>
+              </>
             )}
             {view !== "map" && rows.length ? <Pagination page={res.page} pageSize={res.pageSize} total={res.total} params={params} basePath={basePath} /> : null}
           </Card>

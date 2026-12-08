@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, THead, Th, Tr, Td } from "@/components/ui/table";
 import { Pagination } from "@/components/data/pagination";
 import { Flag, ScoreBar, Unknown } from "@/components/data/display";
+import { PLAYBOOKS } from "@/lib/matching/advice";
 import { formatDate, formatMoney, pickParams } from "@/lib/utils";
 
 export const metadata = { title: "Subcontracting opportunities" };
@@ -45,6 +46,11 @@ export default async function SubcontractingPage({ searchParams }: { searchParam
         <Stat label="Prime contractors" value={stats.contractors} />
         <Stat label="Match confirmed services" value={stats.confirmed} hint="Confirmed in the company profile" />
       </div>
+      <details className="mb-4 rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4" open={page === 1}>
+        <summary className="cursor-pointer text-sm font-bold">How NIKSOL can win subcontracts</summary>
+        <p className="mt-2 text-xs text-muted">Abroad, subcontracting needs no JV partner. At home it is a way into contracts too large to bid alone.</p>
+        <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm">{PLAYBOOKS.subcontract.steps.map((s) => <li key={s}>{s}</li>)}</ol>
+      </details>
       <Notice tone="info" className="mb-4">These are inferred from award records using rules, not confirmed subcontracting needs. Check with the prime contractor before quoting.</Notice>
       {rows.length === 0 ? (
         <EmptyState title="No subcontracting leads yet" description="Leads appear after relevant contract awards are ingested and matched." />

@@ -3,6 +3,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Notice } from "@/components/ui/states";
 import { ScoreBar } from "@/components/data/display";
 import { formatDate, humanize } from "@/lib/utils";
+import { PLAYBOOKS, type Route } from "@/lib/matching/advice";
 
 type Comp = { key: string; label: string; score: number; weight: number; evidence: string[]; missing: string[] };
 export type MatchRow = {
@@ -60,6 +61,12 @@ export function MatchPanel({ m, profileEmpty }: { m: MatchRow | null; profileEmp
         <div className="rounded-md bg-surface-2 p-3 text-sm">
           <p className="text-[11px] font-bold uppercase tracking-wide text-muted">Recommended next action</p>
           <p className="mt-1">{m.recommended_action}</p>
+          {PLAYBOOKS[m.best_route as Route] ? (
+            <details className="mt-2 group">
+              <summary className="cursor-pointer text-xs font-semibold text-emerald-700 dark:text-emerald-300">{PLAYBOOKS[m.best_route as Route].title}</summary>
+              <ol className="mt-2 list-decimal space-y-1 pl-4 text-xs">{PLAYBOOKS[m.best_route as Route].steps.map((s) => <li key={s}>{s}</li>)}</ol>
+            </details>
+          ) : null}
           <p className="mt-2 text-xs text-muted">Eligibility: <strong>{humanize(m.eligibility_status)}</strong> · computed {formatDate(m.computed_at, { time: true })} · {m.engine_version}</p>
         </div>
       </CardBody>

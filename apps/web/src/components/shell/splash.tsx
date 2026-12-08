@@ -19,7 +19,7 @@ export function Splash() {
   }, [phase]);
   if (phase === "done") return null;
   return (
-    <div aria-hidden className={`ni-splash fixed inset-0 z-[100] flex flex-col items-center justify-center bg-navy-950 ${phase === "leaving" ? "ni-splash-out" : ""}`}>
+    <div aria-hidden className={`ni-splash fixed inset-0 z-[100] overflow-hidden flex flex-col items-center justify-center bg-navy-950 ${phase === "leaving" ? "ni-splash-out" : ""}`}>
       <div className="ni-splash-glow absolute size-72 rounded-full" />
       <NiksolMark className="ni-splash-mark relative size-24" />
       <p className="ni-splash-text relative mt-6 text-2xl font-extrabold tracking-[0.3em] text-white">NIKSOL</p>

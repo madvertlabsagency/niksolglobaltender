@@ -202,3 +202,26 @@ export async function removeCertification(id: string): Promise<ActionResult> {
     return fail(e);
   }
 }
+
+const StrategyInput = z.object({
+  home_direct: z.boolean(), foreign_prime_requires_jv: z.boolean(), subcontracting_open: z.boolean(), supply_open: z.boolean(),
+  notes: z.string().trim().max(1000).optional().default(""),
+});
+
+/** The company's route-to-market policy. A business decision, so no evidence is required. */
+export async function saveBiddingStrategy(input: z.input<typeof StrategyInput>): Promise<ActionResult> {
+  try {
+    const ctx = await actionContext("profile.edit");
+    const s = StrategyInput.parse(input);
+    await withUser(ctx.userId, async (tx) => {
+      await tx`update public.company_profiles set bidding_strategy = ${{ ...s, updated_by: ctx.userId, updated_at: new Date().toISOString() } as never}
+               where organization_id = ${ctx.orgId}`;
+      await bump(tx, ctx.orgId);
+    });
+    await audit({ orgId: ctx.orgId, actorId: ctx.userId, action: "profile.bidding_strategy", entityType: "company_profile", details: s });
+    await rescore(ctx.orgId);
+    return { ok: true, message: "Bidding strategy saved. Routes re-scored." };
+  } catch (e) {
+    return fail(e);
+  }
+}

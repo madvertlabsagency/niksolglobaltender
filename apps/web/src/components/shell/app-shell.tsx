@@ -6,6 +6,8 @@ import { Bell, Menu, Moon, Search, Sun, LogOut } from "lucide-react";
 import { useTheme } from "next-themes";
 import { Sidebar } from "./sidebar";
 import { Splash } from "./splash";
+import { BottomNav } from "./bottom-nav";
+import { InstallApp } from "./install-app";
 import type { NavSection } from "./nav";
 
 type Props = {
@@ -39,6 +41,7 @@ export function AppShell({ sections, orgName, orgs, currentOrgId, userLabel, rol
               className="h-9 w-full rounded-md border border-border bg-surface-2 pl-8 pr-3 text-sm placeholder:text-muted focus:border-accent focus:outline-none" />
           </form>
           <div className="ml-auto flex items-center gap-1">
+            <InstallApp />
             {orgs.length > 1 ? (
               <form action={switchOrg}>
                 <select name="org" defaultValue={currentOrgId} onChange={(e) => e.currentTarget.form?.requestSubmit()} aria-label="Switch organization"
@@ -47,7 +50,7 @@ export function AppShell({ sections, orgName, orgs, currentOrgId, userLabel, rol
                 </select>
               </form>
             ) : null}
-            <button className="rounded-md p-2 hover:bg-surface-2" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")} aria-label="Toggle colour theme">
+            <button className="hidden rounded-md p-2 hover:bg-surface-2 sm:block" onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")} aria-label="Toggle colour theme">
               {resolvedTheme === "dark" ? <Sun className="size-4" /> : <Moon className="size-4" />}
             </button>
             <Link href="/notifications" className="relative rounded-md p-2 hover:bg-surface-2" aria-label={`Notifications, ${unread} unread`}>
@@ -64,8 +67,9 @@ export function AppShell({ sections, orgName, orgs, currentOrgId, userLabel, rol
           </div>
         </header>
         {banner}
-        <main id="main" className="mx-auto max-w-[1600px] px-4 py-6 lg:px-6">{children}</main>
+        <main id="main" className="mx-auto max-w-[1600px] px-3 pb-24 pt-4 sm:px-4 sm:py-6 lg:px-6 lg:pb-6">{children}</main>
       </div>
+      <BottomNav onMenu={() => setOpen(true)} />
     </div>
   );
 }

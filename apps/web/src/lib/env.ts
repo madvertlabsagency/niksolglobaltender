@@ -29,20 +29,26 @@ const schema = z.object({
 export type Env = z.infer<typeof schema>;
 let cached: Env | null = null;
 
-export function env(): Env {
-  if (cached) return cached;
+/** Problems with the server configuration, by variable name. Never includes values. */
+export function configProblems(): string[] {
   const parsed = schema.safeParse(process.env);
-  if (!parsed.success) {
-    throw new Error("Invalid environment configuration: " + parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; "));
-  }
+  if (!parsed.success) return parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
   const e = parsed.data;
+  const out: string[] = [];
   if (e.AUTH_MODE === "local") {
-    if (!e.LOCAL_AUTH_SECRET) throw new Error("AUTH_MODE=local requires LOCAL_AUTH_SECRET (32+ chars)");
-    if (e.VERCEL_ENV === "production") throw new Error("AUTH_MODE=local is not permitted in production deployments");
+    if (!e.LOCAL_AUTH_SECRET) out.push("LOCAL_AUTH_SECRET: required when AUTH_MODE=local (32+ characters)");
+    if (e.VERCEL_ENV === "production") out.push("AUTH_MODE: local sign-in is not permitted in production; use supabase");
   }
   if (e.AUTH_MODE === "supabase" && (!e.NEXT_PUBLIC_SUPABASE_URL || !e.NEXT_PUBLIC_SUPABASE_ANON_KEY)) {
-    throw new Error("AUTH_MODE=supabase requires NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY");
+    out.push("NEXT_PUBLIC_SUPABASE_URL / NEXT_PUBLIC_SUPABASE_ANON_KEY: required when AUTH_MODE=supabase");
   }
-  cached = e;
-  return e;
+  return out;
+}
+
+export function env(): Env {
+  if (cached) return cached;
+  const problems = configProblems();
+  if (problems.length) throw new Error("Invalid environment configuration: " + problems.join("; "));
+  cached = schema.parse(process.env);
+  return cached;
 }

@@ -3,6 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { Deadline, DemoBadge, Flag, NewBadge, ScoreBar, TenderStatusBadge } from "@/components/data/display";
 import { formatDate, formatMoney, humanize, truncate } from "@/lib/utils";
 import type { TenderRow } from "./tender-table";
+import { RowShareActions } from "@/components/opportunity/share";
+import { stageLabel } from "@/lib/applications";
 
 export function TenderCards({ rows }: { rows: TenderRow[] }) {
   return (
@@ -40,6 +42,42 @@ export function TenderList({ rows }: { rows: TenderRow[] }) {
           <ScoreBar value={r.total_score} className="hidden lg:flex" />
         </li>
       ))}
+    </ul>
+  );
+}
+
+/** Phone layout for the table view: one tappable card per tender, with its quick actions. */
+export function TenderMobileList({ rows, now, whatsapp, services = {} }: {
+  rows: TenderRow[]; now: string; whatsapp: { number: string; message: string }; services?: Record<string, { name: string; verified: boolean }>;
+}) {
+  return (
+    <ul className="divide-y divide-border">
+      {rows.map((r) => {
+        const matched = (r.industries ?? []).filter((i) => services[i]);
+        return (
+          <li key={r.id} className="px-3 py-3">
+            <div className="flex items-center justify-between gap-2 text-xs">
+              <Flag code={r.country_code} name={r.country_name} showName className="font-semibold" />
+              <TenderStatusBadge status={r.status} />
+            </div>
+            <Link href={`/tenders/${r.id}`} className="mt-1.5 block text-[15px] font-semibold leading-snug active:text-accent">{truncate(r.title, 160)}</Link>
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-muted">
+              <NewBadge firstSeen={r.first_seen_at} now={now} />
+              {r.app_status ? <Badge tone="navy">{stageLabel(r.app_status)}</Badge> : null}
+              <Deadline at={r.deadline_at} dateOnly={r.deadline_is_date_only} tz={r.deadline_timezone} now={now} />
+            </div>
+            {matched.length ? (
+              <div className="mt-1.5 flex flex-wrap gap-1">
+                {matched.slice(0, 3).map((i) => <span key={i} className="rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">✓ {services[i].name}</span>)}
+              </div>
+            ) : null}
+            <div className="mt-2 flex items-center justify-between gap-2">
+              {r.total_score != null ? <ScoreBar value={r.total_score} className="w-32" /> : <span className="text-xs text-muted">Not scored</span>}
+              <RowShareActions id={r.id} title={r.title} country={r.country_name} deadline={r.deadline_at} sourceUrl={r.source_url} score={r.total_score} whatsapp={whatsapp} comments={r.comments} />
+            </div>
+          </li>
+        );
+      })}
     </ul>
   );
 }

@@ -235,7 +235,7 @@ class Classifier:
     @property
     def short_terms(self) -> set[str]:
         if not hasattr(self, "_short"):
-            self._short = {k.term for k in self.keywords if len(k.term) <= 4 and k.match_type == "word"} | {k.term for k in self.keywords if k.term.isupper() and len(k.term) <= 5}
+            self._short = {k.term for k in self.keywords if len(k.term) <= 4 and " " not in k.term.strip()} | {k.term for k in self.keywords if k.term.isupper() and len(k.term) <= 5}
         return self._short
 
     def _strip_negatives(self, raw: str, folded: str) -> tuple[str, str]:
@@ -245,6 +245,7 @@ class Classifier:
 
     def classify(self, title: str, body: str = "", cpv_codes: list[str] | None = None) -> Classification:
         scores: dict[str, dict[str, float]] = {}
+        title_terms: set[str] = set()
         for factor, text in ((2.0, title or ""), (1.0, body or "")):
             if not text:
                 continue
@@ -252,6 +253,8 @@ class Classifier:
             for k in self.keywords:
                 hay = raw if k.case_sensitive else folded
                 if k.pattern.search(hay):
+                    if factor == 2.0:
+                        title_terms.add(k.term)
                     bucket = scores.setdefault(k.industry, {})
                     bucket[k.term] = max(bucket.get(k.term, 0), k.weight * factor)
             for m in _KV.findall(raw):
@@ -278,6 +281,11 @@ class Classifier:
         if any(i in SOLAR for i in assigned):
             raw_score *= 1.25
         relevance = round(100 * (1 - math.exp(-raw_score / 8)), 1) if assigned else 0.0
+        # A scope only mentioned deep in the body (e.g. solar street lights inside a road
+        # project) is a component, not the subject: keep the tags but cap relevance.
+        informative_title = bool(title) and not looks_like_reference(title) and len(title.split()) >= 4
+        if assigned and informative_title and not any(t in title_terms for i in assigned for t in scores[i]) and not cpv_codes:
+            relevance = min(relevance, 45.0)
         return Classification(
             industries=assigned, relevance=relevance,
             matches={i: sorted(scores[i]) for i in assigned},

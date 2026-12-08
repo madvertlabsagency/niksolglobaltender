@@ -79,3 +79,37 @@ describe("matching engine", () => {
     expect(r.routes.jv!).toBeGreaterThan(0);
   });
 });
+
+describe("bidding strategy", () => {
+  const niksol: Profile = { ...fullProfile, preferredMaxUsd: null, strategy: { homeDirect: true, foreignPrimeRequiresJv: true, subcontractingOpen: true, supplyOpen: true } };
+
+  it("recommends a direct bid at home, with no JV, even for large contracts", () => {
+    const r = scoreSubject(tender({ countryCode: "PK", valueUsd: 80_000_000 }), niksol, null, now);
+    expect(r.bestRoute).toBe("direct_bid");
+    expect(r.routes.jv).toBeNull();
+    expect(r.recommendedAction).toMatch(/Home market/);
+  });
+
+  it("requires a JV for a prime bid abroad, and keeps subcontracting open", () => {
+    const r = scoreSubject(tender({ countryCode: "UZ" }), niksol, null, now);
+    expect(r.routes.direct_bid).toBeNull();
+    expect(r.bestRoute).toBe("jv");
+    expect(r.routes.subcontract).not.toBeNull();
+    expect(r.risks.join(" ")).toMatch(/JV partner/);
+  });
+
+  it("drops subcontracting when the company does not subcontract", () => {
+    const r = scoreSubject(tender({ countryCode: "UZ" }), { ...niksol, strategy: { ...niksol.strategy!, subcontractingOpen: false } }, null, now);
+    expect(r.routes.subcontract).toBeNull();
+  });
+});
+
+describe("service gate", () => {
+  it("halves the score of a subject that matches none of the listed services", () => {
+    const roads = tender({ title: "Rehabilitation of urban roads", industries: ["civil_works"], relevance: 30, solar: false });
+    const r = scoreSubject(roads, fullProfile, null, now);
+    const solar = scoreSubject(tender(), fullProfile, null, now);
+    expect(r.risks[0]).toMatch(/None of NIKSOL's listed services/);
+    expect(r.total).toBeLessThan(solar.total / 2);
+  });
+});

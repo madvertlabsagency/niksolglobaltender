@@ -1,7 +1,7 @@
 import "server-only";
 import { createHash } from "node:crypto";
 import type { Tx } from "../db";
-import { ENGINE_VERSION, scoreSubject, type Profile, type Subject, type Weights } from "./engine";
+import { DEFAULT_STRATEGY, ENGINE_VERSION, scoreSubject, type Profile, type Subject, type Weights } from "./engine";
 
 export async function loadWeights(tx: Tx, orgId: string): Promise<Partial<Weights> | null> {
   const rows = await tx`select value from public.application_settings where key = 'matching.default_weights'
@@ -17,7 +17,7 @@ export async function loadThresholds(tx: Tx, orgId: string): Promise<{ high_matc
 
 export async function loadProfile(tx: Tx, orgId: string): Promise<Profile> {
   const [p] = await tx`
-    select version, headquarters_country, coalesce(target_countries, '{}') as target_countries, case when field_provenance->'geographic_experience'->>'status' = 'confirmed' then coalesce(geographic_experience, '{}') else '{}' end as geo,
+    select version, headquarters_country, bidding_strategy, coalesce(target_countries, '{}') as target_countries, case when field_provenance->'geographic_experience'->>'status' = 'confirmed' then coalesce(geographic_experience, '{}') else '{}' end as geo,
       public.convert_to_usd(preferred_project_min, preferred_project_currency, current_date) as min_usd,
       public.convert_to_usd(preferred_project_max, preferred_project_currency, current_date) as max_usd,
       case when field_provenance->'max_bid_security'->>'status' = 'confirmed' then public.convert_to_usd(max_bid_security, bid_security_currency, current_date) end as bid_sec_usd,
@@ -29,6 +29,12 @@ export async function loadProfile(tx: Tx, orgId: string): Promise<Profile> {
   const exclusions = await tx`select exclusion_type, value, reason, is_shariah from public.company_exclusions where organization_id = ${orgId}`;
   return {
     version: p?.version ?? 0,
+    strategy: {
+      homeDirect: p?.bidding_strategy?.home_direct ?? DEFAULT_STRATEGY.homeDirect,
+      foreignPrimeRequiresJv: p?.bidding_strategy?.foreign_prime_requires_jv ?? DEFAULT_STRATEGY.foreignPrimeRequiresJv,
+      subcontractingOpen: p?.bidding_strategy?.subcontracting_open ?? DEFAULT_STRATEGY.subcontractingOpen,
+      supplyOpen: p?.bidding_strategy?.supply_open ?? DEFAULT_STRATEGY.supplyOpen,
+    },
     headquartersCountry: p?.headquarters_country?.trim() ?? null,
     targetCountries: (p?.target_countries ?? []).map((c: string) => c.trim().toUpperCase()),
     geographicExperience: (p?.geo ?? []).map((c: string) => c.trim().toUpperCase()),
@@ -139,5 +145,17 @@ export async function computeMatches(tx: Tx, orgId: string, scope: Scope = { all
     const prev = existing[0]?.total_score ?? 0;
     if (!r.disqualified && r.total >= thresholds.notify_min && prev < thresholds.notify_min) highMatches.push({ kind: s.kind, id: s.id, total: r.total });
   }
-  return { evaluated: subjects.length, written, highMatches };
+  // Subjects that dropped out of scope (e.g. reclassified as irrelevant) keep no stale
+  // scores, unless the team has already acted on them.
+  let removed = 0;
+  if (scope.all) {
+    const r = await tx`
+      delete from public.opportunity_matches m
+      where m.organization_id = ${orgId} and m.user_status = 'new' and m.assigned_to is null
+        and ((m.tender_id is not null and not (m.tender_id = any(${tenderRows.map((t) => t.id)}::uuid[])))
+          or (m.award_id is not null and not (m.award_id = any(${awardRows.map((a) => a.id)}::uuid[]))))
+        and not exists (select 1 from public.tender_applications ta where ta.tender_id = m.tender_id and ta.organization_id = m.organization_id)`;
+    removed = r.count;
+  }
+  return { evaluated: subjects.length, written, removed, highMatches };
 }

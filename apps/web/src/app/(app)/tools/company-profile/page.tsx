@@ -7,6 +7,7 @@ import { Card, CardBody, CardHeader } from "@/components/ui/card";
 import { Notice } from "@/components/ui/states";
 import { ServicesPicker, type Service } from "@/components/profile/services-picker";
 import { ProfileForm } from "@/components/profile/profile-form";
+import { StrategyForm, type StrategyValue } from "@/components/profile/strategy-form";
 import { CertificationsEditor, ExclusionsEditor, ReferencesEditor } from "@/components/profile/profile-lists";
 import { formatDate } from "@/lib/utils";
 
@@ -51,6 +52,10 @@ export default async function CompanyProfilePage() {
         <span>Profile version {p.version ?? 0}</span><span>Completeness {Math.round(Number(p.completeness ?? 0))}%</span>
         {p.updated_at ? <span>Last updated {formatDate(p.updated_at, { time: true })}</span> : null}
       </div>
+      <Card>
+        <CardHeader title="Bidding strategy" description="How NIKSOL chooses its route on each tender. The matching engine uses this to recommend direct bid, JV, subcontracting or supply." />
+        <CardBody><StrategyForm value={{ home_direct: false, foreign_prime_requires_jv: false, subcontracting_open: true, supply_open: true, ...((p.bidding_strategy as object) ?? {}) } as StrategyValue} hq={(p.headquarters_country as string | null)?.trim() ?? null} canEdit={canEdit} /></CardBody>
+      </Card>
       <Card>
         <CardHeader title="Services NIKSOL offers" description="Tick each service you offer. Live counts show how many open tenders and recent awards need it. Verify a service with evidence to earn full matching credit." />
         <CardBody><ServicesPicker services={services} canEdit={canEdit} /></CardBody>
