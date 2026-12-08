@@ -17,7 +17,7 @@ and serves a "needs setting up" page that names the missing variables.
 ## 2. Database (Supabase)
 
 1. Create a Supabase project (the free plan is enough to start). Pick a region near the team, e.g. Singapore or Mumbai for Pakistan.
-2. Apply the schema from your machine:
+2. Apply the schema from your machine (already done for the NIKSOL project):
    ```bash
    DATABASE_URL="postgresql://postgres.<ref>:<password>@<host>:5432/postgres" python scripts/migrate.py
    ```
@@ -27,22 +27,38 @@ and serves a "needs setting up" page that names the missing variables.
    cd apps/web && npx tsx --conditions=react-server scripts/bootstrap.ts --org "NIKSOL Energy" --email you@company.com --name "Your Name" --role org_admin
    ```
 
-## 3. Environment variables in Vercel
+## 3. Connect Supabase to Vercel
 
-Set these for Production and Preview (see `.env.example` for all names):
+Easiest: in Vercel open the project → **Integrations** (or the Marketplace) →
+**Supabase** → connect the Supabase project. The integration sets
+`POSTGRES_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` and
+`SUPABASE_SERVICE_ROLE_KEY`; the app reads those names directly, so nothing
+else is required. Redeploy afterwards.
+
+Or set the variables by hand (see `.env.example` for all names):
 
 | Name | Value |
 | --- | --- |
 | `DATABASE_URL` | Supabase transaction pooler URI (port 6543) |
-| `AUTH_MODE` | `supabase` |
 | `NEXT_PUBLIC_SUPABASE_URL` | Project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Project anon key |
-| `SUPABASE_SERVICE_ROLE_KEY` | Service role key (server-only) |
-| `INTERNAL_API_SECRET` | 24+ random characters |
-| `APP_BASE_URL` | The production URL |
-| `STORAGE_DRIVER` | `supabase` |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Project anon (publishable) key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Service role (secret) key — server only |
+| `INTERNAL_API_SECRET` | 24+ random characters (only for the scheduler endpoint) |
 
-Redeploy after saving them.
+`AUTH_MODE` defaults to `supabase`; `APP_BASE_URL` defaults to the Vercel production URL.
+
+## Users
+
+Sign-up is disabled: access is by invitation. To add someone:
+
+1. Record the invitation (SQL Editor, or ask an administrator):
+   ```sql
+   insert into public.organization_invitations (organization_id, email, role, full_name)
+   select id, 'name@company.com', 'bd_manager', 'Full Name' from public.organizations where name = 'NIKSOL Energy';
+   ```
+   Roles: `org_admin`, `bd_manager`, `procurement_analyst`, `sales_executive`, `viewer`.
+2. In Supabase → **Authentication → Users → Add user**, enter the same email and a password
+   (tick *Auto Confirm User*). The profile and membership are created automatically.
 
 ## 4. Data collection
 
