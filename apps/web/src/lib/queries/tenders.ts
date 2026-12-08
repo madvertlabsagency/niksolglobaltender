@@ -14,7 +14,7 @@ export type TenderFilters = {
   q?: string; mode?: "boolean" | "nl"; country?: string; region?: string; industry?: string; category?: string; funder?: string; buyer?: string;
   kind?: string; status?: string; min_usd?: string; max_usd?: string; currency?: string; pub_from?: string; pub_to?: string; dl_from?: string; dl_to?: string;
   method?: string; scope?: string; eligibility?: string; min_score?: string; source?: string; language?: string; relevant?: string; sort?: string;
-  page?: string; view?: string; route?: string; ids?: string; app?: string;
+  page?: string; view?: string; route?: string; ids?: string; app?: string; mine?: string;
 };
 
 export const SORTS: Record<string, string> = {
@@ -105,6 +105,7 @@ export async function searchTenders(tx: Tx, orgId: string, f: TenderFilters, opt
     ${sources.length ? tx`and s.key = any(${sources}::text[])` : tx``}
     ${f.language ? tx`and t.original_language = ${f.language}` : tx``}
     ${ids.length ? tx`and t.id = any(${ids}::uuid[])` : tx``}
+    ${f.mine && ["saved", "pursuing", "reviewed", "dismissed"].includes(f.mine) ? tx`and m.user_status = ${f.mine}` : tx``}
     ${f.app ? (f.app === "any" ? tx`and ta.id is not null` : tx`and ta.status = ${f.app}`) : tx``}
   `;
   const sortKey = f.sort && SORTS[f.sort] ? f.sort : query ? "relevance" : routeCol ? "score" : "newest";

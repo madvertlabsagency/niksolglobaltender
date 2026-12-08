@@ -16,12 +16,12 @@ import { stageLabel } from "@/lib/applications";
 export type TenderRow = {
   id: string; title: string; reference_number: string | null; country_code: string | null; country_name: string | null; notice_kind: string; status: string;
   published_at: string | null; deadline_at: string | null; deadline_is_date_only: boolean | null; deadline_timezone: string | null; estimated_value: number | null;
-  currency: string | null; value_usd: number | null; relevance_score: number | null; first_seen_at: string; is_demo: boolean; source_name: string; funder_name: string | null;
+  currency: string | null; value_usd: number | null; relevance_score: number | null; industries: string[] | null; first_seen_at: string; is_demo: boolean; source_name: string; funder_name: string | null;
   buyer_name: string | null; total_score: number | null; best_route: string | null; eligibility_status: string | null; user_status: string | null; disqualified: boolean | null;
   app_status: string | null; comments: number; source_url: string | null;
 };
 
-export function TenderTable({ rows, canWrite, exportHref, compact = false, now, whatsapp }: { rows: TenderRow[]; canWrite: boolean; exportHref: string; compact?: boolean; now: string; whatsapp: { number: string; message: string } }) {
+export function TenderTable({ rows, canWrite, exportHref, compact = false, now, whatsapp, services = {} }: { rows: TenderRow[]; canWrite: boolean; exportHref: string; compact?: boolean; now: string; whatsapp: { number: string; message: string }; services?: Record<string, { name: string; verified: boolean }> }) {
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [pending, start] = useTransition();
   const all = rows.length > 0 && selected.size === rows.length;
@@ -74,6 +74,15 @@ export function TenderTable({ rows, canWrite, exportHref, compact = false, now, 
                   {r.reference_number ? <span className="font-mono">· {truncate(r.reference_number, 40)}</span> : null}
                   <span>· Published {formatDate(r.published_at)} · {r.source_name}</span>
                 </div>
+                {(r.industries ?? []).some((i) => services[i]) ? (
+                  <div className="mt-1 flex flex-wrap gap-1">
+                    {(r.industries ?? []).filter((i) => services[i]).slice(0, 4).map((i) => (
+                      <span key={i} className={services[i].verified ? "rounded bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold text-white" : "rounded bg-emerald-500/10 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-300"}>
+                        ✓ {services[i].name}
+                      </span>
+                    ))}
+                  </div>
+                ) : null}
               </Td>
               <Td className="text-xs"><Flag code={r.country_code} name={r.country_name} showName /></Td>
               {!compact ? <Td className="max-w-[220px] text-xs"><div className="truncate">{r.buyer_name ?? <span className="text-muted">Buyer not stated</span>}</div><div className="truncate text-muted">{r.funder_name ?? ""}</div></Td> : null}

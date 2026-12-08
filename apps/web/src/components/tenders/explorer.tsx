@@ -34,14 +34,16 @@ export async function TenderExplorer({ params, basePath, title, description, eye
   const f: TenderFilters = { ...params, ...forced };
   const view = VIEWS.some((v) => v.key === f.view) ? f.view! : "table";
   const data = await withUser(ctx.user.id, async (tx) => {
-    const [res, options, coverage, mapCounts, whatsapp] = await Promise.all([
+    const [res, options, coverage, mapCounts, whatsapp, services] = await Promise.all([
       searchTenders(tx, orgId, f),
       filterOptions(tx),
       tx`select count(distinct t.source_id)::int as sources, min(t.published_at) as earliest, max(t.first_seen_at) as latest, count(*)::int as n from public.tenders t where t.duplicate_of is null`,
       view === "map" ? searchTenders(tx, orgId, { ...f, page: "1" }, { limit: 5000 }).then((r) => r.rows) : Promise.resolve([]),
       getSetting(tx, orgId, "sharing.whatsapp", WHATSAPP_DEFAULT),
+      tx`select cc.capability_code, i.name, bool_or(cc.status = 'confirmed') as verified from public.company_capabilities cc join public.industries i on i.code = cc.capability_code
+         where cc.organization_id = ${orgId} and cc.status in ('confirmed', 'claimed_unverified') group by 1, 2`,
     ]);
-    return { res, options, coverage: coverage[0], mapCounts, whatsapp };
+    return { res, options, coverage: coverage[0], mapCounts, whatsapp, services: Object.fromEntries(services.map((s) => [s.capability_code, { name: s.name as string, verified: s.verified as boolean }])) };
   });
   const { res, options, coverage } = data;
   const rows = res.rows as unknown as TenderRow[];
@@ -66,6 +68,9 @@ export async function TenderExplorer({ params, basePath, title, description, eye
       <div className="grid gap-4 xl:grid-cols-[260px_1fr]">
         <Card className="h-fit p-3 xl:sticky xl:top-20"><TenderFiltersForm f={f} options={options} basePath={basePath} /></Card>
         <div className="min-w-0 space-y-3">
+          {Object.keys(data.services).length === 0 ? (
+            <Notice tone="warning">No services are selected in the <Link className="font-semibold underline" href="/tools/company-profile">company capability profile</Link> yet. Pick NIKSOL&apos;s services there to get service-matched opportunities like a lead marketplace.</Notice>
+          ) : null}
           {res.nl ? (
             <Notice tone="info">
               Natural-language search is rule-based. Understood: {res.nl.understood.length ? res.nl.understood.join("; ") : "no structured filters"}
@@ -99,7 +104,7 @@ export async function TenderExplorer({ params, basePath, title, description, eye
             ) : view === "map" ? (
               <div className="p-4"><WorldMap counts={counts} label="Matching tenders by country" hrefFor={(c) => withParams(basePath, params, { country: c, view: null, page: null })} /></div>
             ) : view === "cards" ? <TenderCards rows={rows} /> : view === "list" ? <TenderList rows={rows} /> : (
-              <TenderTable rows={rows} canWrite={can(ctx.role, "write", ctx.user.is_platform_admin)} exportHref={exportHref} now={new Date().toISOString()} whatsapp={data.whatsapp} />
+              <TenderTable rows={rows} canWrite={can(ctx.role, "write", ctx.user.is_platform_admin)} exportHref={exportHref} now={new Date().toISOString()} whatsapp={data.whatsapp} services={data.services} />
             )}
             {view !== "map" && rows.length ? <Pagination page={res.page} pageSize={res.pageSize} total={res.total} params={params} basePath={basePath} /> : null}
           </Card>
