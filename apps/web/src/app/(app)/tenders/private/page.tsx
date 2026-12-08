@@ -18,8 +18,8 @@ const COLS: Col[] = [
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   return (
-    <DataPage eyebrow="Market Intelligence" title="Private tenders"
-      description="Tenders from private buyers (universities, hospitals, factories, housing societies) that are advertised in newspapers or sent directly. Add them here and they are scored, tracked and shared like any other tender."
+    <DataPage eyebrow="Market Intelligence" title="Private sector tenders"
+      description="Non-government tenders: private universities, hospitals, factories, banks, telecoms, housing societies, NGOs and companies. These appear in newspapers or on the buyer's own website, not on government portals, so add each one here with the newspaper and date or the link. They are labelled Private sector, scored for NIKSOL and tracked like any other tender."
       sql={SQL} cols={COLS} searchParams={searchParams} notice={<PrivateTenderForm />}
       empty={{ title: "No private tenders yet", description: "Add the first one with the form above." }} />
   );

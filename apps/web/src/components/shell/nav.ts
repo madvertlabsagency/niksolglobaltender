@@ -24,7 +24,7 @@ export const NAV: NavSection[] = [
     key: "market", label: "Market Intelligence", icon: "Globe2",
     items: [
       { label: "Global tender explorer", href: "/tenders" },
-      { label: "Private tenders", href: "/tenders/private" },
+      { label: "Private sector tenders", href: "/tenders/private" },
       { label: "Upcoming projects", href: "/projects" },
       { label: "Procurement plans", href: "/plans" },
       { label: "Contract award explorer", href: "/awards" },

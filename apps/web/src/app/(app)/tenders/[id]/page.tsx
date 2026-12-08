@@ -75,6 +75,7 @@ export default async function TenderDetail({ params }: { params: Promise<{ id: s
         <p className="mb-1 text-xs text-muted"><Link href="/tenders" className="hover:underline">Global tender explorer</Link> / {t.reference_number ?? "Tender"}</p>
         <div className="flex flex-wrap items-center gap-2">
           <TenderStatusBadge status={t.status} />
+          {t.source_key === "manual_private_tenders" ? <Badge tone="warning">Private sector</Badge> : <Badge tone="info">Government / public</Badge>}
           <Badge>{humanize(t.notice_kind)}</Badge>
           <NewBadge firstSeen={t.first_seen_at} />
           <DemoBadge isDemo={t.is_demo} />
